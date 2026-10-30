@@ -19,3 +19,7 @@ class TicketOut(BaseModel):
     priority: Priority = Priority.medium
     status: TicketStatus
     created_at: datetime
+
+class TicketUpdate(BaseModel):
+    note: str | None = Field(default=None, min_length=1, max_length=500)
+    status: TicketStatus | None = None
