@@ -23,3 +23,17 @@ class TicketOut(BaseModel):
 class TicketUpdate(BaseModel):
     note: str | None = Field(default=None, min_length=1, max_length=500)
     status: TicketStatus | None = None
+
+class CustomerCreate(BaseModel):
+    name: str = Field(min_length=1,max_length=200)
+    email: str = Field(min_length=1,max_length=200)
+
+class CustomerOut(BaseModel):
+    id: int
+    name: str = Field(min_length=1,max_length=200)
+    email: str = Field(min_length=1,max_length=200)
+    created_at: datetime
+
+
+    
+    
