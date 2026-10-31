@@ -36,3 +36,12 @@ class Ticket(Base):
   customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
   priority: Mapped[Priority] = mapped_column(default=Priority.medium)
   created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+class TicketNote(Base):
+    __tablename__ = "ticket_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"))
+    author: Mapped[str] = mapped_column(String(100))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

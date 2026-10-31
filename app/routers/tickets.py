@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select 
 from app.db import get_db
-from app.schema import TicketOut, TicketCreate, TicketUpdate
-from app.models import Ticket, Customer, TicketStatus, Priority
+from app.schema import TicketOut, TicketCreate, TicketUpdate, NoteCreate, NoteOut
+from app.models import Ticket, Customer, TicketStatus, Priority, TicketNote
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -55,4 +55,26 @@ def delete_ticket(ticket_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="ticket not found")
    db.delete(ticket)
    db.commit()
+
+@router.post("/{ticket_id}/notes", response_model=NoteOut, status_code=201)
+def create_note(ticket_id: int, payload: NoteCreate, db: Session=Depends(get_db)):
+   ticket = db.get(Ticket, ticket_id)
+   if ticket is None:
+      raise HTTPException(status_code=404, detail="ticket not found")
+   note=TicketNote(ticket_id=ticket_id, **payload.model_dump())
+   db.add(note)
+   db.commit()
+   db.refresh(note)
+   return note
+
+@router.get("/{ticket_id}/notes", response_model=list[NoteOut])
+def get_notes(ticket_id: int, db: Session=Depends(get_db)):
+   ticket=db.get(Ticket, ticket_id)
+   if ticket is None:
+        raise HTTPException(status_code=404, detail="Order not found")
+   query = select(TicketNote).where(TicketNote.ticket_id == ticket_id).order_by(TicketNote.id)
+   return db.scalars(query).all()
+   
+
+   
 
