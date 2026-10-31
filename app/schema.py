@@ -34,6 +34,18 @@ class CustomerOut(BaseModel):
     email: str = Field(min_length=1,max_length=200)
     created_at: datetime
 
+class NoteCreate(BaseModel):
+    author: str = Field(min_length=1, max_length=100)
+    body: str = Field(min_length=1)
+
+class NoteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ticket_id: int
+    author: str
+    body: str
+    created_at: datetime
 
     
     
