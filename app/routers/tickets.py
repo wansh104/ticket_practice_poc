@@ -4,15 +4,17 @@ from sqlalchemy import select
 from app.db import get_db
 from app.schema import TicketOut, TicketCreate, TicketUpdate, NoteCreate, NoteOut
 from app.models import Ticket, Customer, TicketStatus, Priority, TicketNote
-from app.exceptions import TicketNotFound,CustomerNotFound
+from app.exceptions import TicketNotFound,CustomerNotFound, InvalidTransition
+from app.rules import ALLOWED_TRANSITIONS
+from app.auth import require_api_key
 
-router = APIRouter(prefix="/tickets", tags=["tickets"])
+router = APIRouter(prefix="/tickets", tags=["tickets"], dependencies=[Depends(require_api_key)],)
 
 @router.post("", response_model=TicketOut, status_code=201)
 def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
   customer = db.get(Customer, payload.customer_id)
   if customer is None:
-    raise CustomerNotFound(customer.id)
+    raise CustomerNotFound(payload.customer_id)
   ticket = Ticket(**payload.model_dump())
   db.add(ticket)
   db.commit()
@@ -42,8 +44,16 @@ def list_tickets(status: TicketStatus | None = None, limit: int = 10, offset: in
 def update_ticket(ticket_id: int, payload: TicketUpdate, db: Session = Depends(get_db)):
     ticket = db.get(Ticket, ticket_id)
     if ticket is None:
-        TicketNotFound(ticket_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+        raise TicketNotFound(ticket_id)
+
+    changes = payload.model_dump(exclude_unset=True)
+
+    if "status" in changes:
+        requested = changes["status"]
+        if requested != ticket.status and requested not in ALLOWED_TRANSITIONS[ticket.status]:
+            raise InvalidTransition(ticket.status, requested)
+
+    for field, value in changes.items():
         setattr(ticket, field, value)
     db.commit()
     db.refresh(ticket)

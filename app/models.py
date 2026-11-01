@@ -17,7 +17,7 @@ class Customer(Base):
 
 class TicketStatus(str, enum.Enum):
   open = "open"
-  in_progess = "in_progress"
+  in_progress = "in_progress"
   resolved = "resolved"
   closed = "closed"
 
