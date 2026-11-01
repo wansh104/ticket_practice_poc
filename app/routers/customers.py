@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from app.db import get_db
 from app.schema import CustomerCreate, CustomerOut
 from app.models import Customer
+from app.exceptions import CustomerNotFound, EmailExists
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
@@ -16,7 +17,7 @@ def create_customer(payload: CustomerCreate, db: Session=Depends(get_db)):
     db.commit()
   except IntegrityError:
     db.rollback()
-    raise HTTPException(status_code=409, detail="email already exists")
+    raise EmailExists(customer.email)
   db.refresh(customer)
   return customer
 
@@ -24,7 +25,7 @@ def create_customer(payload: CustomerCreate, db: Session=Depends(get_db)):
 def get_customer(customer_id: int, db: Session = Depends(get_db)):
   customer = db.get(Customer, customer_id)
   if customer is None:
-    raise HTTPException(status_code=404, detail="customer not found")
+    raise CustomerNotFound(customer_id)
   return customer
 
 

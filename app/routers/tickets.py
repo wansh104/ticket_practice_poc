@@ -4,6 +4,7 @@ from sqlalchemy import select
 from app.db import get_db
 from app.schema import TicketOut, TicketCreate, TicketUpdate, NoteCreate, NoteOut
 from app.models import Ticket, Customer, TicketStatus, Priority, TicketNote
+from app.exceptions import TicketNotFound,CustomerNotFound
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
   customer = db.get(Customer, payload.customer_id)
   if customer is None:
-    raise HTTPException(status_code=404, detail="customer not found")
+    raise CustomerNotFound(customer.id)
   ticket = Ticket(**payload.model_dump())
   db.add(ticket)
   db.commit()
@@ -22,7 +23,7 @@ def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
 def get_ticket(ticket_id: int, db: Session = Depends(get_db)):
   ticket = db.get(Ticket, ticket_id)
   if ticket is None:
-    raise HTTPException(status_code=404, detail="ticket not found")
+    raise TicketNotFound(ticket_id)
   return ticket
 
 @router.get("",response_model=list[TicketOut])
@@ -41,7 +42,7 @@ def list_tickets(status: TicketStatus | None = None, limit: int = 10, offset: in
 def update_ticket(ticket_id: int, payload: TicketUpdate, db: Session = Depends(get_db)):
     ticket = db.get(Ticket, ticket_id)
     if ticket is None:
-        raise HTTPException(status_code=404, detail="ticket not found")
+        TicketNotFound(ticket_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(ticket, field, value)
     db.commit()
@@ -52,7 +53,7 @@ def update_ticket(ticket_id: int, payload: TicketUpdate, db: Session = Depends(g
 def delete_ticket(ticket_id: int, db: Session = Depends(get_db)):
    ticket = db.get(Ticket, ticket_id)
    if ticket is None:
-        raise HTTPException(status_code=404, detail="ticket not found")
+        TicketNotFound(ticket_id)
    db.delete(ticket)
    db.commit()
 
@@ -60,7 +61,7 @@ def delete_ticket(ticket_id: int, db: Session = Depends(get_db)):
 def create_note(ticket_id: int, payload: NoteCreate, db: Session=Depends(get_db)):
    ticket = db.get(Ticket, ticket_id)
    if ticket is None:
-      raise HTTPException(status_code=404, detail="ticket not found")
+      TicketNotFound(ticket_id)
    note=TicketNote(ticket_id=ticket_id, **payload.model_dump())
    db.add(note)
    db.commit()
@@ -71,7 +72,7 @@ def create_note(ticket_id: int, payload: NoteCreate, db: Session=Depends(get_db)
 def get_notes(ticket_id: int, db: Session=Depends(get_db)):
    ticket=db.get(Ticket, ticket_id)
    if ticket is None:
-        raise HTTPException(status_code=404, detail="Order not found")
+        TicketNotFound(ticket_id)
    query = select(TicketNote).where(TicketNote.ticket_id == ticket_id).order_by(TicketNote.id)
    return db.scalars(query).all()
    
