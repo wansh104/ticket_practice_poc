@@ -6,8 +6,9 @@ from app.db import get_db
 from app.schema import CustomerCreate, CustomerOut
 from app.models import Customer
 from app.exceptions import CustomerNotFound, EmailExists
+from app.auth import require_api_key
 
-router = APIRouter(prefix="/customers", tags=["customers"])
+router = APIRouter(prefix="/customers", tags=["customers"], dependencies=[Depends(require_api_key)])
 
 @router.post("",response_model=CustomerOut, status_code=201)
 def create_customer(payload: CustomerCreate, db: Session=Depends(get_db)):
